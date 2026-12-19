@@ -24,6 +24,7 @@ const TYPES_ORDRE = [
   { id: 'apport',     label: 'Apport' },
   { id: 'parrainage', label: 'Parrainage' },
   { id: 'saveback',   label: 'Saveback' },
+  { id: 'remboursement', label: 'Remboursement' },
   { id: 'round_up',   label: 'Round up' },
   { id: 'retrait',    label: 'Retrait' },
 ]
@@ -32,7 +33,7 @@ const TYPES_ORDRE = [
 const champsParType = type => {
   if (type === 'achat' || type === 'vente') return ['titre', 'quantite', 'prix', 'frais']
   if (type === 'dividende') return ['titre', 'montant']
-  return ['montant'] // apport, parrainage, saveback, round_up, retrait
+  return ['montant'] // apport, parrainage, saveback, remboursement, round_up, retrait
 }
 
 const getYesterday = () => {

@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { usePea } from '../lib/usePea'
-import { performancesParPeriode, comparaisonIndices, filtrerPeriode } from '../lib/pea'
+import { performancesParPeriode, comparaisonIndices, filtrerPeriode, DEBUT_SUIVI } from '../lib/pea'
 import { C, fmtEur, fmtEurSigne, fmtPct, fmtDate, couleurSigne } from '../lib/format'
 import MenuProfil from '../components/MenuProfil'
 import { PieChart, Pie, Cell, ResponsiveContainer, AreaChart, Area, LineChart, Line, YAxis, Tooltip } from 'recharts'
@@ -15,6 +15,7 @@ const COURBES = [
   { cle: 'pea',      label: 'PEA',       couleur: C.blue },
   { cle: 'sp500',    label: 'S&P 500',   couleur: C.red },
   { cle: 'dowJones', label: 'Dow Jones', couleur: '#F59E0B' },
+  { cle: 'cac40',    label: 'CAC 40',    couleur: '#8B5CF6' },
 ]
 
 const carte = { background: C.surface, borderRadius: 16, boxShadow: '0 1px 4px rgba(15,27,60,.06)', padding: '16px 18px', marginBottom: 14 }
@@ -49,6 +50,19 @@ function BulleIndices({ active, payload }) {
   )
 }
 
+function Filtres({ actif, onChange }) {
+  return (
+    <div style={{ display: 'flex', gap: 4 }}>
+      {['1M', '6M', '1A', 'Tout'].map(f => (
+        <button key={f} onClick={() => onChange(f)}
+          style={{ fontSize: 12, padding: '4px 10px', borderRadius: 14, border: 'none', cursor: 'pointer', background: f === actif ? C.blue : C.bg, color: f === actif ? 'white' : C.textSub, fontWeight: 600, fontFamily: 'inherit' }}>
+          {f}
+        </button>
+      ))}
+    </div>
+  )
+}
+
 function WidgetPerf({ titre, pct, onClick }) {
   return (
     <button onClick={onClick}
@@ -66,6 +80,7 @@ export default function Pea() {
   const navigate = useNavigate()
   const { loading, refreshing, error, avertissement, donnees, rafraichir } = usePea()
   const [filtre, setFiltre] = useState('1M')
+  const [filtreIndices, setFiltreIndices] = useState('Tout')
   const [profile, setProfile] = useState(null)
   const [menuOuvert, setMenuOuvert] = useState(false)
 
@@ -81,12 +96,12 @@ export default function Pea() {
     )
   }
 
-  const { serie, positions, cash, gains, historique } = donnees ?? { serie: [], positions: [], cash: 0, gains: { totalVentes: 0, totalDividendes: 0 }, historique: {} }
+  const { serie, positions, cash, gains, historique } = donnees ?? { serie: [], positions: [], cash: 0, gains: { totalVentes: 0, totalDividendes: 0, totalRemboursements: 0 }, historique: {} }
   const totalTitres = positions.reduce((s, p) => s + p.valeur, 0)
   const total = totalTitres + cash
   const variationJour = positions.reduce((s, p) => s + p.variationJour, 0)
   const variationPct = total - variationJour > 0 ? (variationJour / (total - variationJour)) * 100 : 0
-  const gainTotal = positions.reduce((s, p) => s + p.latent, 0) + gains.totalVentes + gains.totalDividendes
+  const gainTotal = positions.reduce((s, p) => s + p.latent, 0) + gains.totalVentes + gains.totalDividendes + gains.totalRemboursements
   const sansCours = positions.filter(p => !p.cours)
 
   // Le week-end et les jours fériés, la variation est celle de la dernière séance
@@ -99,7 +114,7 @@ export default function Pea() {
     : null
 
   const evolution = filtrerPeriode(serie, filtre)
-  const comparaison = comparaisonIndices(serie, historique)
+  const comparaison = comparaisonIndices(filtrerPeriode(serie.filter(p => p.date >= DEBUT_SUIVI), filtreIndices), historique)
   const derniere = comparaison.at(-1)
   const camembert = positions.filter(p => p.valeur > 0)
 
@@ -156,8 +171,13 @@ export default function Pea() {
 
         {/* Performance vs Indices */}
         <div style={carte}>
-          <div style={{ fontSize: 15, fontWeight: 700, color: C.text }}>Performance vs Indices</div>
-          <div style={{ fontSize: 11, color: C.muted, margin: '2px 0 12px' }}>Hors effet de tes versements, indices en euros</div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+            <div style={{ fontSize: 15, fontWeight: 700, color: C.text }}>PEA vs Indices</div>
+            <Filtres actif={filtreIndices} onChange={setFiltreIndices} />
+          </div>
+          <div style={{ fontSize: 11, color: C.muted, margin: '6px 0 12px' }}>
+            {comparaison.length >= 2 && `Depuis le ${fmtDate(comparaison[0].date, { day: 'numeric', month: 'long', year: 'numeric' })}, `}hors effet de tes versements
+          </div>
           {comparaison.length >= 2 ? (
             <>
               <div style={{ height: 120 }}>
@@ -195,14 +215,7 @@ export default function Pea() {
         <div style={carte}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
             <div style={{ fontSize: 15, fontWeight: 700, color: C.text }}>Évolution</div>
-            <div style={{ display: 'flex', gap: 4 }}>
-              {['1M', '6M', '1A', 'Tout'].map(f => (
-                <button key={f} onClick={() => setFiltre(f)}
-                  style={{ fontSize: 12, padding: '4px 10px', borderRadius: 14, border: 'none', cursor: 'pointer', background: f === filtre ? C.blue : C.bg, color: f === filtre ? 'white' : C.textSub, fontWeight: 600, fontFamily: 'inherit' }}>
-                  {f}
-                </button>
-              ))}
-            </div>
+            <Filtres actif={filtre} onChange={setFiltre} />
           </div>
           {evolution.length >= 2 ? (
             <div style={{ height: 110 }}>

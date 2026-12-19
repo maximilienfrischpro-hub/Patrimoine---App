@@ -47,7 +47,7 @@ export default function GainsPea() {
   const { gains: g, positions } = donnees
   const avecCours = positions.filter(p => p.cours)
   const latent = avecCours.reduce((s, p) => s + p.latent, 0)
-  const total = latent + g.totalVentes + g.totalDividendes
+  const total = latent + g.totalVentes + g.totalDividendes + g.totalRemboursements
   const date = iso => fmtDate(iso)
 
   return (
@@ -74,6 +74,13 @@ export default function GainsPea() {
             <Ligne key={d.id} nom={d.nom} detail={date(d.date)} montant={d.montant} derniere={i === g.dividendes.length - 1} />
           ))}
         </Section>
+        {g.remboursements.length > 0 && (
+          <Section titre="Remboursements" total={g.totalRemboursements}>
+            {g.remboursements.map((r, i) => (
+              <Ligne key={r.id} nom="Remboursement" detail={date(r.date)} montant={r.montant} derniere={i === g.remboursements.length - 1} />
+            ))}
+          </Section>
+        )}
       </div>
     </div>
   )

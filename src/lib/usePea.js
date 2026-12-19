@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
 import { supabase } from './supabase'
-import { serieQuotidienne, gains, INDICES, EURUSD } from './pea'
+import { serieQuotidienne, gains, INDICES } from './pea'
 
 // Charge le carnet d'ordres et les cours, puis calcule tout ce qu'affichent les pages PEA
 export function usePea() {
@@ -22,7 +22,7 @@ export function usePea() {
       if (ordres.length) {
         const tickers = [...new Set(ordres.map(o => o.titres?.ticker).filter(Boolean))]
         const { data, error } = await supabase.functions.invoke('get-historique', {
-          body: { tickers: [...tickers, ...Object.values(INDICES), EURUSD], depuis: ordres[0].date, force },
+          body: { tickers: [...tickers, ...Object.values(INDICES)], depuis: ordres[0].date, force },
         })
         if (error) avertissement = 'Historique des cours indisponible : graphiques et performances masqués.'
         else historique = data?.historique ?? {}
@@ -41,7 +41,7 @@ export function usePea() {
       }
 
       const serie = avertissement ? [] : serieQuotidienne(ordres, historique)
-      const espece = { apport: 1, parrainage: 1, saveback: 1, round_up: 1, dividende: 1, interet: 1, vente: 1, achat: -1, retrait: -1 }
+      const espece = { apport: 1, parrainage: 1, saveback: 1, round_up: 1, dividende: 1, remboursement: 1, interet: 1, vente: 1, achat: -1, retrait: -1 }
       const cash = ordres.reduce((s, o) => s + (espece[o.type] ?? 0) * Number(o.montant), 0)
 
       const positions = g.positions.map(p => {

@@ -2,8 +2,12 @@
 // Tout est recalculé depuis le carnet d'ordres et l'historique des cours,
 // donc rien à sauvegarder à la fin de chaque mois ou de chaque année.
 
-export const INDICES = { sp500: '^GSPC', dowJones: '^DJI' }
-export const EURUSD = 'EURUSD=X'
+// Indices suivis via des ETF cotés en euros, dividendes réinvestis : le PEA encaisse
+// des euros et des dividendes, le comparer à un indice nu en dollars serait faussé.
+export const INDICES = { sp500: 'SXR8.DE', dowJones: 'SXRU.DE', cac40: 'CACC.PA' }
+
+// Début du suivi PEA vs indices, identique à la feuille « Suivi PEA »
+export const DEBUT_SUIVI = '2025-09-26'
 
 // Argent qui entre ou sort du PEA. Ce n'est pas de la performance.
 const FLUX = { apport: 1, parrainage: 1, saveback: 1, round_up: 1, retrait: -1 }
@@ -51,7 +55,7 @@ export function serieQuotidienne(ordres, historique) {
       if (o.type in FLUX) { flux += FLUX[o.type] * m; cash += FLUX[o.type] * m }
       else if (o.type === 'achat') { cash -= m; if (t) { qte[t] = (qte[t] ?? 0) + num(o.quantite); dernierPrix[t] = num(o.prix_unitaire_brut) } }
       else if (o.type === 'vente') { cash += m; if (t) { qte[t] = (qte[t] ?? 0) - num(o.quantite); dernierPrix[t] = num(o.prix_unitaire_brut) } }
-      else cash += m // dividende, intérêt
+      else cash += m // dividende, remboursement, intérêt : du cash gagné, pas un versement
     }
     let titres = 0
     for (const t of tickers) {
@@ -79,20 +83,18 @@ export function performancesParPeriode(serie, longueur) {
   })
 }
 
-// Courbes base 100 du PEA et des indices, indices convertis en euros
+// Courbes base 100 du PEA et des indices, remises à 100 au premier jour de la période
 export function comparaisonIndices(serie, historique) {
-  const eur = lecteur(historique[EURUSD])
+  if (!serie.length) return []
   const lecteurs = Object.entries(INDICES).map(([cle, t]) => [cle, lecteur(historique[t])])
   const origine = {}
   return serie.map(p => {
-    const point = { date: p.date, pea: p.base }
-    const taux = eur(p.date)
+    const point = { date: p.date, pea: (p.base / serie[0].base) * 100 }
     for (const [cle, lire] of lecteurs) {
       const v = lire(p.date)
-      if (v == null || taux == null) continue
-      const enEuros = v / taux
-      origine[cle] ??= enEuros
-      point[cle] = (enEuros / origine[cle]) * 100
+      if (v == null) continue
+      origine[cle] ??= v
+      point[cle] = (v / origine[cle]) * 100
     }
     return point
   })
@@ -104,10 +106,12 @@ export function gains(ordres) {
   const pos = {}
   const ventes = []
   const dividendes = []
+  const remboursements = []
   for (const o of trierOrdres(ordres)) {
     const t = o.titres?.ticker
     const q = num(o.quantite)
     if (o.type === 'dividende') dividendes.push({ id: o.id, date: o.date, nom: o.titres?.nom || t, montant: num(o.montant) })
+    if (o.type === 'remboursement') remboursements.push({ id: o.id, date: o.date, montant: num(o.montant) })
     if (!t) continue
     const p = (pos[t] ??= { ticker: t, nom: o.titres.nom, quantite: 0, pru: 0 })
     if (o.type === 'achat' && q > 0) {
@@ -126,8 +130,10 @@ export function gains(ordres) {
     positions: Object.values(pos).filter(p => p.quantite > 0),
     ventes: ventes.reverse(),
     dividendes: dividendes.reverse(),
+    remboursements: remboursements.reverse(),
     totalVentes: somme(ventes, 'gain'),
     totalDividendes: somme(dividendes, 'montant'),
+    totalRemboursements: somme(remboursements, 'montant'),
   }
 }
 

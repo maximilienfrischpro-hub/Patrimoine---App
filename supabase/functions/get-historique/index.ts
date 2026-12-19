@@ -4,7 +4,8 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.39.0'
 
 const TTL_HEURES = 4
-const INDICES = ['^GSPC', '^DJI', 'EURUSD=X']
+// Indices de prix, et ETF en euros dividendes réinvestis (S&P 500, Dow Jones, CAC 40)
+const INDICES = ['^GSPC', '^DJI', '^FCHI', 'EURUSD=X', 'SXR8.DE', 'SXRU.DE', 'CACC.PA']
 const CORS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',

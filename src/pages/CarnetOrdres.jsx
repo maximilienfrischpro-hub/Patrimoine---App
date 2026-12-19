@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import {
   IconShoppingCart, IconArrowDownCircle, IconArrowUpCircle, IconCoin,
-  IconRecycle, IconGift, IconChevronDown, IconChevronUp, IconTrash,
+  IconRecycle, IconGift, IconChevronDown, IconChevronUp, IconTrash, IconReceiptRefund,
 } from '@tabler/icons-react'
 
 const C = {
@@ -25,13 +25,14 @@ const STYLE_PAR_TYPE = {
   apport:     { Icon: IconArrowDownCircle, bg: '#E8F8EE', fg: C.green },
   parrainage: { Icon: IconGift,            bg: '#E8F8EE', fg: C.green },
   saveback:   { Icon: IconGift,            bg: '#E8F8EE', fg: C.green },
+  remboursement: { Icon: IconReceiptRefund, bg: '#E8F8EE', fg: C.green },
   round_up:   { Icon: IconRecycle,         bg: '#F1F5F9', fg: C.muted },
   retrait:    { Icon: IconArrowDownCircle, bg: '#FDEDED', fg: C.red },
 }
 
 const LABEL_PAR_TYPE = {
   achat: 'Achat', vente: 'Vente', dividende: 'Dividende', apport: 'Apport',
-  parrainage: 'Parrainage', saveback: 'Saveback', round_up: 'Round up', retrait: 'Retrait',
+  parrainage: 'Parrainage', saveback: 'Saveback', remboursement: 'Remboursement', round_up: 'Round up', retrait: 'Retrait',
 }
 
 const TYPES_AVEC_DETAIL = ['achat', 'vente']
