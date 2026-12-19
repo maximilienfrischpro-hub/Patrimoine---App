@@ -64,6 +64,7 @@ export default function CarnetOrdres() {
   const [swipedId, setSwipedId] = useState(null)
   const [touchStart, setTouchStart] = useState(null)
   const [deleteConfirm, setDeleteConfirm] = useState(null)
+  const [deleteError, setDeleteError] = useState('')
 
   useEffect(() => { chargerOrdres() }, [])
 
@@ -77,8 +78,21 @@ export default function CarnetOrdres() {
     setLoading(false)
   }
 
+  const fermerConfirmation = () => {
+    setDeleteConfirm(null)
+    setSwipedId(null)
+    setDeleteError('')
+  }
+
   const handleDelete = async (id) => {
-    await supabase.from('carnet_ordres').delete().eq('id', id)
+    setDeleteError('')
+    // .select() renvoie les lignes réellement supprimées : un refus RLS ne
+    // produit pas d'erreur, seulement une liste vide
+    const { data, error: err } = await supabase.from('carnet_ordres').delete().eq('id', id).select('id')
+    if (err || !data?.length) {
+      setDeleteError('Suppression impossible' + (err ? ' : ' + err.message : '. Recharge la page et réessaie.'))
+      return
+    }
     setOrdres(prev => prev.filter(o => o.id !== id))
     setDeleteConfirm(null)
     setSwipedId(null)
@@ -227,7 +241,7 @@ export default function CarnetOrdres() {
       {/* Modale de confirmation — même pattern que Historique */}
       {deleteConfirm && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.45)', zIndex: 100, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24 }}
-          onClick={() => { setDeleteConfirm(null); setSwipedId(null) }}>
+          onClick={fermerConfirmation}>
           <div style={{ background: C.surface, borderRadius: 20, padding: 24, maxWidth: 320, width: '100%' }}
             onClick={e => e.stopPropagation()}>
             <div style={{ fontSize: 16, fontWeight: 700, color: C.text, marginBottom: 8, textAlign: 'center' }}>
@@ -236,8 +250,13 @@ export default function CarnetOrdres() {
             <div style={{ fontSize: 13, color: C.textSub, textAlign: 'center', marginBottom: 20, lineHeight: 1.5 }}>
               Cette action est irréversible et recalculera vos positions et PRU.
             </div>
+            {deleteError && (
+              <div style={{ background: '#FEE2E2', border: `1px solid ${C.red}`, borderRadius: 12, padding: '10px 14px', fontSize: 13, color: C.red, marginBottom: 16 }}>
+                {deleteError}
+              </div>
+            )}
             <div style={{ display: 'flex', gap: 10 }}>
-              <button onClick={() => { setDeleteConfirm(null); setSwipedId(null) }}
+              <button onClick={fermerConfirmation}
                 style={{ flex: 1, background: C.bg, border: `1.5px solid ${C.border}`, borderRadius: 12, padding: '12px', fontSize: 14, fontWeight: 700, color: C.textSub, cursor: 'pointer' }}>
                 Annuler
               </button>

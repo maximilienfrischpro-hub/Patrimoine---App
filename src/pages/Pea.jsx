@@ -17,9 +17,6 @@ const C = {
   muted:   '#94A3B8',
 }
 
-// Tickers du portefeuille PEA — à mettre à jour si nouvelle ligne ajoutée
-const TICKERS_PEA = ['EWLD.PA', 'PAEEM.PA', 'LY11.VI', 'ABNX.PA']
-
 // Palette camembert — on prend la couleur N pour la position N
 const COULEURS_CAMEMBERT = ['#2563EB', '#16A34A', '#94A3B8', '#DC2626', '#F59E0B', '#8B5CF6']
 
@@ -74,9 +71,13 @@ export default function Pea() {
       if (posErr) { setError('Erreur positions : ' + posErr.message); return }
       setPositions(posData || [])
 
-      // 2. Appeler l'Edge Function pour les cours (avec cache 24h)
+      // 2. Appeler l'Edge Function pour les cours (avec cache 24h),
+      // pour les titres réellement détenus
+      const tickers = (posData || []).map(p => p.ticker)
+      if (tickers.length === 0) { setCours({}); return }
+
       const { data: coursData, error: coursErr } = await supabase.functions.invoke('get-cours', {
-        body: { tickers: TICKERS_PEA, force: forceRefresh }
+        body: { tickers, force: forceRefresh }
       })
 
       if (coursErr) { setError('Erreur cours : ' + coursErr.message); return }
@@ -105,6 +106,8 @@ export default function Pea() {
     }))
     .filter(p => p.valeur > 0)
     .sort((a, b) => b.valeur - a.valeur)
+
+  const positionsSansCours = positions.filter(p => !cours[p.ticker])
 
   const today = new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
 
@@ -139,6 +142,12 @@ export default function Pea() {
         {error && (
           <div style={{ background: '#FEE2E2', border: `1px solid ${C.red}`, borderRadius: 12, padding: '12px 16px', fontSize: 13, color: C.red, marginBottom: 14 }}>
             {error}
+          </div>
+        )}
+
+        {!error && positionsSansCours.length > 0 && (
+          <div style={{ background: '#FEF3C7', border: '1px solid #F59E0B', borderRadius: 12, padding: '12px 16px', fontSize: 13, color: '#92400E', marginBottom: 14 }}>
+            Cours introuvable pour {positionsSansCours.map(p => p.nom || p.ticker).join(', ')} : non compté dans la valorisation totale.
           </div>
         )}
 
@@ -244,6 +253,7 @@ export default function Pea() {
             </div>
           ) : (
             positions.map((p, i) => {
+              const aUnCours = Boolean(cours[p.ticker])
               const coursActuel = cours[p.ticker]?.prix ?? 0
               const valeur = p.quantite * coursActuel
               const variationVsPru = p.pru > 0 ? ((coursActuel - p.pru) / p.pru) * 100 : 0
@@ -258,9 +268,9 @@ export default function Pea() {
                     </div>
                   </div>
                   <div style={{ textAlign: 'right' }}>
-                    <div style={{ fontSize: 14, fontWeight: 800, color: C.text }}>{fmt(valeur)}</div>
-                    <div style={{ fontSize: 12, fontWeight: 600, color: couleurVariation(variationVsPru) }}>
-                      {fmtPct(variationVsPru)}
+                    <div style={{ fontSize: 14, fontWeight: 800, color: C.text }}>{aUnCours ? fmt(valeur) : '—'}</div>
+                    <div style={{ fontSize: 12, fontWeight: 600, color: aUnCours ? couleurVariation(variationVsPru) : C.muted }}>
+                      {aUnCours ? fmtPct(variationVsPru) : 'Cours indisponible'}
                     </div>
                   </div>
                 </div>

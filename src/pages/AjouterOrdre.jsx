@@ -107,7 +107,9 @@ export default function AjouterOrdre() {
   }
 
   const estValide = () => {
-    if (champs.includes('titre') && !titreQuery.trim()) return false
+    // titreId obligatoire : du texte tapé sans choisir dans la liste créerait
+    // un ordre sans titre, invisible dans les positions
+    if (champs.includes('titre') && (!titreQuery.trim() || !titreId)) return false
     if (champs.includes('quantite') && parseVal(quantite) <= 0) return false
     if (champs.includes('prix') && parseVal(prix) < 0) return false
     if (champs.includes('montant') && parseVal(montant) <= 0) return false
@@ -295,7 +297,12 @@ export default function AjouterOrdre() {
                 fontFamily: 'Inter, system-ui, sans-serif',
               }}
             />
-            {showSuggestions && titreQuery && (
+            {titreQuery.trim() && !titreId && (
+              <div style={{ fontSize: 12, color: C.textSub, marginTop: 6 }}>
+                Choisis un titre dans la liste pour pouvoir valider
+              </div>
+            )}
+            {showSuggestions && titreQuery.trim() && (
               <div style={{ background: C.surface, border: `0.5px solid ${C.border}`, borderRadius: 10, marginTop: 4, boxShadow: '0 4px 12px rgba(15,27,60,.08)', overflow: 'hidden', position: 'absolute', width: '100%', zIndex: 20 }}>
                 {suggestionsFiltrees.map(t => (
                   <div key={t.id} onClick={() => selectionnerTitreExistant(t)}
